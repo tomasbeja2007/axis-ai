@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triagem · Axis AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm working tool for a busy broker, clear and exact
+   IDEA: a broker's mail desk; unsorted pile on the left, sorted trays on the right
+   PICTURE: the tool itself, inbox beside the sorted category trays
+   COLOUR and TYPE: cobalt title strip, white, pale cobalt zones; Space Grotesk + Inter
+   LAYOUT: slim sticky strip; 40/60 panes; detail drawer and add dialog slide over */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fd,#0a0d18);--card:light-dark(#fff,#121830);--zone:light-dark(#eef2ff,#0e1428);--ink:light-dark(#0b0f1a,#e8ecf8);--mute:light-dark(#5b6478,#98a1b6);--line:light-dark(#e1e6f2,#232b45);--blue:light-dark(#1240e0,#7491ff);--strip:#1240e0;--hi:light-dark(#d0213a,#ff6b7a);--md:light-dark(#b06a00,#ffb547);--lo:light-dark(#7a8395,#8d97ab);--hit:light-dark(#fdebee,#3a1620);--mdt:light-dark(#fff3df,#33260f);--lot:light-dark(#eef0f4,#1f2537)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;line-height:1.15}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.strip{position:sticky;top:0;z-index:5;background:var(--strip);color:#fff;padding:8px max(2vw,16px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;min-height:56px;box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.strip>div:first-child{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.strip h1{font-size:20px;letter-spacing:-.01em}
+.strip p{margin:0;opacity:.8;font-size:13px}
+.go{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#note{font-size:13px;color:#fff;opacity:.9;margin:0}#note:empty{display:none}
+.btn{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.btn.main{background:#fff;color:#1240e0;border-color:#fff}
+.btn.main:disabled{opacity:.6;cursor:progress}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.btn.blue{background:light-dark(#1240e0,#3359f5);color:#fff;border-color:light-dark(#1240e0,#3359f5)}
+.btn.quiet{background:rgba(255,255,255,.07);color:rgba(255,255,255,.82);border-color:rgba(255,255,255,.22);font-weight:500}
+.btn.quiet:hover,.btn.quiet[aria-expanded=true]{background:rgba(255,255,255,.14);color:#fff}
+.pop{position:relative}
+.tsp{position:absolute;right:0;top:calc(100% + 8px);width:min(330px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.25);padding:14px 16px 12px;z-index:6;text-align:left}
+.tsp[hidden]{display:none}
+.tsp::before{content:"";position:absolute;right:22px;top:-6px;width:10px;height:10px;background:var(--card);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.tsp h3{font-size:14px;margin:0 0 6px}
+.tr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.tr small{display:block;font-size:12px;color:var(--mute)}
+.tr b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tr.tot b{color:light-dark(#2b8a3e,#3fb950);font-size:16px}
+.tr:last-of-type{border-bottom:0}
+.tsp p{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px}
+.desk{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);min-height:calc(100vh - 56px)}
+.pane{padding:18px max(2vw,16px)}
+.inbox{border-right:1px solid var(--line);background:var(--zone)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.head h2{font-size:20px;display:flex;align-items:baseline;gap:8px}
+.mute{color:var(--mute);font-size:13px;font-weight:400;font-family:Inter,sans-serif}
+ul{list-style:none;margin:0;padding:0}
+.mail{position:relative;border-radius:12px}
+.mail+.mail{margin-top:2px}
+.mail .row{width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:10px 44px 10px 10px;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:0 12px;align-items:start}
+.mail .row:hover{background:var(--card)}
+.mail.on .row{background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.av{grid-row:1/4;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;color:#fff;margin-top:2px}
+.who{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.when{font-size:12px;color:var(--mute);white-space:nowrap;display:flex;gap:6px;align-items:center;padding-top:2px}
+.subj{grid-column:2/-1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prev{grid-column:2/-1;font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mail.done .who,.mail.done .subj{color:var(--mute);text-decoration:line-through}
+.del{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:18px;border-radius:8px;opacity:0;transition:opacity .15s}
+.mail:hover .del,.del:focus-visible{opacity:1}
+.del:hover{color:var(--hi);background:var(--card)}
+@media(hover:none){.del{opacity:.7}}
+.m{display:inline-block;font-weight:700;font-size:12px;letter-spacing:.06em;line-height:1;padding:4px 7px;border-radius:6px;white-space:nowrap}
+.m.hi{color:var(--hi);background:var(--hit)}.m.md{color:var(--md);background:var(--mdt)}.m.lo{color:var(--lo);background:var(--lot)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;margin:0 0 16px}
+.seg button{min-height:34px;padding:0 12px;border:0;border-radius:7px;background:none;font-size:13px;font-weight:500;color:var(--mute);display:flex;gap:6px;align-items:center}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.seg .n{opacity:.7;font-variant-numeric:tabular-nums}
+.trays{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+.tray{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(10,20,60,.05)}
+.tray header{padding:12px 14px 10px}
+.tray h3{font-size:16px;display:flex;align-items:center;gap:8px}
+.tray h3 .c{margin-left:auto;font-size:13px;color:var(--mute);font-family:Inter,sans-serif;font-weight:500}
+.tray h3 .urg{font-size:12px;color:var(--hi);font-family:Inter,sans-serif;font-weight:600}
+.tray p{margin:3px 0 0;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{position:relative;display:grid;gap:3px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:11px 14px 11px 18px}
+.card::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 3px 3px 0;background:var(--lo)}
+.card.u3::before{background:var(--hi)}.card.u2::before{background:var(--md)}
+.card:hover{background:var(--zone)}
+.card b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .r{font-size:12px;color:var(--mute);display:flex;gap:7px;align-items:center;overflow:hidden}
+.card .r .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .r .m,.when .m{flex:none}
+.card.done{opacity:.55}.card.done::before{background:var(--line)}
+.ok{background:light-dark(#e7f6ec,#0f2a1a);border:1px solid light-dark(#2b8a3e,#3fb950);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.nav{display:flex;gap:6px;align-items:center}
+.nav .pos{font-size:13px;color:var(--mute);min-width:5.5em;text-align:center;font-variant-numeric:tabular-nums}
+.empty{border:1.5px dashed var(--line);border-radius:14px;padding:clamp(24px,5vw,56px);text-align:center;color:var(--mute);background:var(--card)}
+.empty h2{color:var(--ink);font-size:22px;margin-bottom:8px}
+.think{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.bar{height:8px;border-radius:99px;background:var(--zone);overflow:hidden;margin:14px 0 8px}
+.bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .4s}
+.dots::after{content:"";animation:d 1.2s steps(4) infinite}
+@keyframes d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.warn{background:var(--mdt);border:1px solid var(--md);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.err{background:var(--hit);border:1px solid var(--hi);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+.veil{position:fixed;inset:0;z-index:8;background:rgba(5,8,20,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+.veil.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;z-index:9;inset:clamp(0px,2.5vw,32px);margin:0 auto;max-width:1360px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden;opacity:0;transform:scale(.985);pointer-events:none;transition:opacity .2s,transform .2s}
+.drawer.on{opacity:1;transform:none;pointer-events:auto}
+.dh{background:var(--card);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.dh h2{font-size:18px;display:flex;gap:10px;align-items:center}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.split>div{overflow-y:auto;min-height:0}
+.mailv{background:var(--bg);border-right:1px solid var(--line);padding:clamp(20px,3vw,36px)}
+.mhead{display:flex;gap:14px;align-items:center;margin-bottom:22px}
+.mhead .av{width:44px;height:44px;font-size:15px;margin:0}
+.mhead b{display:block;font-size:16px}
+.mhead small{color:var(--mute);font-size:13px}
+.mailv h2{font-size:24px;margin-bottom:18px;text-wrap:balance}
+.body{white-space:pre-wrap;font-size:16px;line-height:1.7;max-width:62ch}
+.sec{padding:20px 24px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h3{font-size:12px;margin-bottom:10px;color:var(--mute);font-family:Inter,sans-serif;font-weight:600;letter-spacing:.02em}
+.sum{font-size:16px;margin:0;line-height:1.55}
+.why{margin:8px 0 0;font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kv div{background:var(--zone);border-radius:10px;padding:8px 12px}
+.kv span{display:block;font-size:12px;color:var(--mute)}
+.kv b{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.miss li{padding:4px 0 4px 26px;position:relative;font-size:14px}
+.miss li::before{content:"";position:absolute;left:2px;top:8px;width:12px;height:12px;border-radius:4px;border:2px solid var(--md)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#draft{min-height:220px;font-size:15px}
+.dlg{position:fixed;z-index:9;left:50%;top:50%;width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.dlg.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+form{display:grid;gap:10px;padding:16px 20px 20px}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:3px}
+input,textarea{width:100%;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{resize:vertical;line-height:1.5}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px}
+@media(max-width:900px){.desk{grid-template-columns:minmax(0,1fr)}.inbox{border-right:0;border-bottom:1px solid var(--line)}.inbox ul{max-height:420px;overflow-y:auto}}
+@media(max-width:900px){.drawer{inset:0;border-radius:0;border:0}.split{display:block;overflow-y:auto}.split>div{overflow:visible}.mailv{border-right:0;border-bottom:1px solid var(--line)}}
+@media(max-width:600px){.two{grid-template-columns:1fr}.strip p{display:none}}
+@media(prefers-reduced-motion:reduce){.drawer,.veil,.bar i,.dlg,.del{transition:none}.dots::after{animation:none;content:"..."}}
+</style>
+</head>
+<body>
+<header class="strip">
+  <div><h1>Triagem</h1><p>Inbox triage for insurance brokers</p></div>
+  <div class="go">
+    <p id="note"></p>
+    <div class="pop"><button class="btn quiet" id="tsb" aria-expanded="false" aria-controls="tsp">Time saved</button>
+      <div class="tsp" id="tsp" role="dialog" aria-label="Time saved" hidden>
+        <h3>Before vs with Triagem</h3>
+        <div class="tr"><span>Per email by hand</span><b>6 min</b></div>
+        <div class="tr"><span>Per email with Triagem</span><b>1.5 min</b></div>
+        <div class="tr"><span>Saved per email<small>6 − 1.5</small></span><b>4.5 min</b></div>
+        <div class="tr tot"><span>Saved per day<small>4.5 min × 40 emails = 180 min</small></span><b>3 h</b></div>
+        <div class="tr tot"><span>Saved per month<small>3 h × 22 working days</small></span><b>66 h</b></div>
+        <p>Assumes an average of 40 emails a day. Weekends not counted.</p>
+      </div></div>
+    <button class="btn ghost" id="stop" hidden>Stop</button>
+    <button class="btn main" id="run">Analyze inbox</button>
+  </div>
+</header>
+
+<main class="desk">
+  <section class="pane inbox" aria-label="Inbox">
+    <div class="head"><h2>Inbox <span class="mute" id="count"></span></h2><button class="btn sm" id="new">+ New</button></div>
+    <ul id="list"></ul>
+    <p class="mute" style="margin:14px 10px 0">Sample emails are made up for the prototype.</p>
+  </section>
+  <section class="pane" aria-label="Sorted results" id="out"></section>
+</main>
+
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer" aria-label="Email details" aria-hidden="true"></aside>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt" aria-hidden="true">
+  <div class="dh"><h2 id="dlgt">New email</h2><button class="btn sm" id="dclose">Close</button></div>
+  <form id="addf">
+    <div class="two">
+      <div><label for="fn">Sender name</label><input id="fn" required placeholder="Joana Ferreira"></div>
+      <div><label for="fa">Sender email</label><input id="fa" type="email" required placeholder="joana@exemplo.pt"></div>
+    </div>
+    <div><label for="fs">Subject</label><input id="fs" required placeholder="Assunto"></div>
+    <div><label for="fb">Message</label><textarea id="fb" rows="6" required placeholder="Escreva a mensagem do cliente…"></textarea></div>
+    <div class="foot"><button class="btn" type="button" id="reset">Restore the 20 sample emails</button><button class="btn blue" type="submit">Add to inbox</button></div>
+  </form>
+</div>
+
+<script>
+{
+const SAMPLE=[
+{id:"e1",name:"Rui Matos",addr:"rui.matos@exemplo.pt",time:"Hoje 09:42",subject:"Acidente agora na A5 — o que faço?",body:"Bom dia,\n\nTive um acidente há 20 minutos na A5, perto de Oeiras. O outro condutor bateu-me por trás. Ninguém ficou ferido, mas o carro não anda e estou parado na berma.\n\nPreciso de reboque. A minha apólice é a AU-2231-88. Devo preencher a declaração amigável com o outro condutor?\n\nRui"},
+{id:"e2",name:"Inês Carvalho",addr:"ines.carvalho@exemplo.pt",time:"Hoje 08:15",subject:"Fuga de água na cozinha",body:"Olá,\n\nDesde ontem à noite está a sair água por baixo do lava-loiça e já passou para o teto do vizinho de baixo. Fechei a torneira geral mas está tudo molhado.\n\nO multirriscos cobre isto? Quem posso chamar para reparar? A casa é em Almada, apólice MR-77412.\n\nObrigada,\nInês"},
+{id:"e3",name:"Paulo Gonçalves",addr:"paulo.goncalves@exemplo.pt",time:"Hoje 08:02",subject:"Pedido de simulação seguro automóvel",body:"Boa tarde,\n\nComprei um Peugeot 208 de 2021 e queria uma simulação de seguro contra todos os riscos. Tenho 34 anos, carta desde 2010 e nunca tive sinistros. Moro em Braga.\n\nCumprimentos,\nPaulo Gonçalves"},
+{id:"e4",name:"Marta Sousa",addr:"marta.sousa@exemplo.pt",time:"Ontem 19:30",subject:"Seguro de casa — T2 em Setúbal",body:"Boa noite,\n\nVou comprar um T2 em Setúbal, com 85 m², e o banco pede o seguro multirriscos para a escritura, que está marcada para 15 de dezembro. Podem enviar-me uma proposta?\n\nMarta"},
+{id:"e5",name:"Tiago Lopes",addr:"tiago.lopes@exemplo.pt",time:"Ontem 18:11",subject:"Mudança de morada",body:"Olá,\n\nMudei de casa no início do mês. A nova morada é Rua das Flores 12, 3.º Esq., 4050-262 Porto. Podem atualizar em todas as minhas apólices?\n\nObrigado,\nTiago"},
+{id:"e6",name:"Ana Rita Pereira",addr:"anarita.p@exemplo.pt",time:"Ontem 17:45",subject:"Renovação — porque aumentou tanto?",body:"Boa tarde,\n\nRecebi o aviso de renovação do seguro auto e o prémio passou de 412 € para 498 €. Não tive nenhum sinistro este ano. Porque aumentou tanto? Se não houver alternativa, estou a pensar mudar de seguradora.\n\nAna Rita"},
+{id:"e7",name:"Carlos Mendes",addr:"c.mendes@exemplo.pt",time:"Ontem 16:20",subject:"Vidro partido",body:"Boa tarde,\n\nSaltou uma pedra na autoestrada e fez uma pequena racha no para-brisas. O carro anda bem. Tenho cobertura de quebra de vidros? Onde posso ir arranjar?\n\nMatrícula 45-RT-82.\n\nCarlos"},
+{id:"e8",name:"Sofia Almeida",addr:"sofia.almeida@exemplo.pt",time:"Ontem 15:05",subject:"Seguro de saúde para a família",body:"Olá,\n\nGostava de saber preços de seguro de saúde para a família: eu (38 anos), o meu marido (40) e os nossos dois filhos, de 4 e 7 anos. Interessa-nos sobretudo pediatria e dentista.\n\nSofia"},
+{id:"e9",name:"João Ribeiro",addr:"joao.ribeiro@exemplo.pt",time:"Ontem 14:48",subject:"RECLAMAÇÃO — sinistro parado há 2 meses",body:"Boa tarde,\n\nParticipei o sinistro S-2025-0932 há DOIS meses e até hoje ninguém me diz nada. Já liguei quatro vezes. O carro continua na oficina e eu sem transporte.\n\nSe até sexta não tiver uma resposta, vou apresentar queixa à ASF e mudar todos os seguros da família.\n\nJoão Ribeiro"},
+{id:"e10",name:"Beatriz Costa",addr:"beatriz.costa@exemplo.pt",time:"Ontem 13:30",subject:"Seguro de viagem para o Brasil",body:"Olá!\n\nVou ao Brasil este sábado, durante três semanas, com o meu namorado. Precisamos de um seguro de viagem com despesas médicas. Ainda vão a tempo?\n\nBeatriz"},
+{id:"e11",name:"Seguradora Atlântica",addr:"noticias@atlantica-exemplo.pt",time:"Ontem 11:00",subject:"Novidades de dezembro para mediadores",body:"Caro mediador,\n\nEste mês lançamos o novo produto PME Total e atualizámos as tabelas de comissões. Consulte o portal para mais detalhes.\n\nA equipa Atlântica"},
+{id:"e12",name:"Miguel Fernandes",addr:"miguel.f@exemplo.pt",time:"Ontem 10:22",subject:"Adicionar condutor",body:"Bom dia,\n\nO meu filho tirou a carta e vai começar a conduzir o meu carro a partir do próximo mês. Ele tem 19 anos. O que preciso de fazer para o incluir no seguro?\n\nMiguel"},
+{id:"e13",name:"Helena Martins",addr:"helena.martins@exemplo.pt",time:"Ontem 09:40",subject:"Vendi o carro — anular apólice",body:"Bom dia,\n\nVendi o meu Renault Clio na semana passada. Quero anular o seguro. Tenho direito a devolução de parte do prémio?\n\nHelena"},
+{id:"e14",name:"Ricardo Nunes",addr:"ricardo.nunes@exemplo.pt",time:"25 nov 18:10",subject:"Envio de documentos — sinistro S-2025-1187",body:"Boa tarde,\n\nEnvio em anexo as fotografias dos danos e o orçamento da oficina, como pediram ao telefone.\n\nCumprimentos,\nRicardo Nunes"},
+{id:"e15",name:"Catarina Dias",addr:"catarina.dias@exemplo.pt",time:"25 nov 17:02",subject:"Fui assaltada",body:"Olá,\n\nRoubaram-me a mala ontem à noite com as chaves de casa e os documentos. Já fiz queixa na PSP. Tenho medo de que entrem em casa. O meu seguro de casa paga a troca da fechadura?\n\nCatarina"},
+{id:"e16",name:"Luís Teixeira",addr:"luis.teixeira@exemplo.pt",time:"25 nov 15:33",subject:"Dúvida: fenómenos sísmicos",body:"Boa tarde,\n\nCom as notícias dos sismos, fiquei com dúvidas. O meu multirriscos inclui cobertura de fenómenos sísmicos? Se não, quanto custaria acrescentar?\n\nLuís"},
+{id:"e17",name:"Filipa Rocha",addr:"filipa.rocha@exemplo.pt",time:"25 nov 12:18",subject:"Débito direto falhou",body:"Olá,\n\nRecebi uma carta a dizer que o débito direto do seguro de casa falhou e que a apólice será anulada a 30 de novembro se não pagar. Mudei de banco e esqueci-me. Como posso pagar já?\n\nFilipa"},
+{id:"e18",name:"Nuno Araújo",addr:"nuno@cafe-exemplo.pt",time:"25 nov 10:50",subject:"Seguro para o meu café",body:"Bom dia,\n\nAbri um café no Porto com três funcionários. Que seguros preciso? Responsabilidade civil, acidentes de trabalho, multirriscos? Gostava de receber uma proposta.\n\nNuno Araújo"},
+{id:"e19",name:"Teresa Gomes",addr:"teresa.gomes@exemplo.pt",time:"24 nov 20:14",subject:"O meu cão mordeu uma criança",body:"Boa noite,\n\nHoje o meu cão mordeu na perna o filho da vizinha. Foi ligeiro, mas levaram-no às urgências. Os pais estão muito chateados. Tenho seguro de responsabilidade civil do cão. O que devo fazer?\n\nTeresa"},
+{id:"e20",name:"Bruno Silva",addr:"bruno.silva@exemplo.pt",time:"24 nov 16:40",subject:"Obrigado!",body:"Olá,\n\nSó queria agradecer a rapidez com o sinistro do mês passado. Correu tudo muito bem.\n\nAbraço,\nBruno"}
+];
+const KEY="triagem-v1";
+let S={emails:[],res:null,drafts:{},done:[],stale:false};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.emails)&&x.emails.length)S=Object.assign(S,x)}catch(e){}
+if(!S.emails.length)S.emails=SAMPLE.map(e=>({...e}));
+let sel=null,filt=0,busy=false,ctl=null,sample=null,stream="",t0=0,tick=null,err="",dctl=null,dlgOpen=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const U={1:["Low","lo","!"],2:["Medium","md","!!"],3:["High","hi","!!!"]};
+const mark=u=>{const x=U[u]||U[1];return `<span class="m ${x[1]}" title="${x[0]} urgency" aria-label="${x[0]} urgency">${x[2]}</span>`};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const R=id=>S.res&&S.res.map?S.res.map[id]:null;
+const byId=id=>S.emails.find(e=>e.id===id);
+const PAL=["#3b5bdb","#0b7285","#5f3dc4","#a61e4d","#2b8a3e","#c2410c","#1864ab","#862e9c","#495057","#0f766e"];
+const ini=n=>String(n).trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join("").toUpperCase()||"?";
+const col=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+
+function renderInbox(){
+  $("count").textContent=S.emails.length;
+  $("list").innerHTML=S.emails.map(e=>{const r=R(e.id);return `<li class="mail${sel===e.id?" on":""}${S.done.includes(e.id)?" done":""}">
+  <button class="row" data-open="${esc(e.id)}"><span class="av" style="background:${col(e.name)}" aria-hidden="true">${esc(ini(e.name))}</span><span class="who">${esc(e.name)}</span><span class="when">${r?mark(r.urgency):""}${esc(e.time)}</span><span class="subj">${esc(e.subject)}</span><span class="prev">${esc(e.body.replace(/\s+/g," ").slice(0,120))}</span></button>
+  <button class="del" data-del="${esc(e.id)}" aria-label="Delete email from ${esc(e.name)}">×</button></li>`}).join("");
+}
+
+const isDone=id=>S.done.includes(id);
+function groupsNow(){
+  const items=S.emails.map(e=>({e,r:R(e.id)}));
+  const pending=items.filter(x=>!x.r);
+  if(!S.res)return{items,pending,groups:[]};
+  const names=[...S.res.categories.map(c=>c.name)];
+  items.forEach(x=>{if(x.r&&!names.includes(x.r.category))names.push(x.r.category)});
+  const rank=x=>(isDone(x.e.id)?0:10)+x.r.urgency;
+  let groups=names.map(n=>{const c=S.res.categories.find(k=>k.name===n)||{};const all=items.filter(x=>x.r&&x.r.category===n);const list=all.filter(x=>!filt||x.r.urgency===filt).sort((a,b)=>rank(b)-rank(a));const op=list.filter(x=>!isDone(x.e.id));return{n,d:c.description||"",list,open:op.length,hi:all.filter(x=>x.r.urgency===3&&!isDone(x.e.id)).length,top:op.length?op[0].r.urgency:0}}).filter(g=>g.list.length);
+  groups.sort((a,b)=>b.top-a.top||b.hi-a.hi||b.open-a.open);
+  if(pending.length&&!filt)groups.push({n:"Not analyzed yet",d:"Added after the last run",list:pending,open:pending.length,hi:0,top:0});
+  return{items,pending,groups};
+}
+const order=()=>groupsNow().groups.flatMap(g=>g.list.map(x=>x.e.id));
+function step(d){const o=order();if(!o.length||!sel)return;let i=o.indexOf(sel);i=i<0?0:(i+d+o.length)%o.length;openMail(o[i])}
+function renderOut(){
+  const o=$("out");
+  if(busy){
+    const n=(stream.match(/"id"\s*:/g)||[]).length,tot=S.emails.length,s=Math.round((Date.now()-t0)/1000);
+    const phase=n?`Sorted ${Math.min(n,tot)} of ${tot} emails`:"Thinking";
+    o.innerHTML=`<div class="think"><h2 style="font-size:22px"><span id="ph">${esc(phase)}</span><span class="dots"></span></h2>
+    <div class="bar"><i id="pb" style="width:${Math.max(4,Math.round(Math.min(n,tot)/tot*100))}%"></i></div>
+    <p class="mute" id="el">${s}s · reading ${tot} emails, choosing categories and rating urgency</p></div>`;
+    return;
+  }
+  let h=err?`<div class="err">${esc(err)}</div>`:"";
+  if(!S.res){
+    o.innerHTML=h+`<div class="empty"><h2>Nothing sorted yet</h2><p>Press <b>Analyze inbox</b>. Claude reads all ${S.emails.length} emails, picks the categories, and marks each one ! (low), !! (medium) or !!! (high).</p></div>`;
+    return;
+  }
+  const {items,pending,groups}=groupsNow();
+  if(S.stale&&pending.length)h+=`<div class="warn">${pending.length} email${pending.length>1?"s were":" was"} added since the last analysis. Press Analyze again to sort ${pending.length>1?"them":"it"}.</div>`;
+  const open=x=>x.r&&!isDone(x.e.id);
+  const cnt=u=>items.filter(x=>open(x)&&x.r.urgency===u).length;
+  const tot=items.filter(x=>x.r).length,left=items.filter(open).length,hd=tot-left;
+  const segb=(f,label,n)=>`<button data-f="${f}" aria-pressed="${filt===f}">${f?mark(f):""}${label} <span class="n">${n}</span></button>`;
+  h+=`<div class="head"><h2>Sorted <span class="mute">${left} open · ${hd} handled · ${S.res.categories.length} categories</span></h2></div>`;
+  if(tot&&!cnt(3)&&hd)h+=`<div class="ok">${left?"All urgent emails handled. "+left+" left to go.":"Inbox cleared. Every email is handled."}</div>`;
+  h+=`<div class="seg" role="group" aria-label="Filter by urgency">${segb(0,"All",left)}${segb(3,"High",cnt(3))}${segb(2,"Medium",cnt(2))}${segb(1,"Low",cnt(1))}</div>`;
+  h+=groups.length?`<div class="trays">${groups.map(g=>`<section class="tray"><header><h3><span>${esc(g.n)}</span>${g.hi?`<span class="urg">· ${g.hi} urgent</span>`:""}<span class="c">${g.open}/${g.list.length}</span></h3>${g.d?`<p title="${esc(g.d)}">${esc(g.d)}</p>`:""}</header>
+  ${g.list.map(({e,r})=>`<button class="card u${r?r.urgency:0}${isDone(e.id)?" done":""}" data-open="${esc(e.id)}"><b>${isDone(e.id)?"✓ ":""}${esc(e.subject)}</b><span class="r">${r?mark(r.urgency):""}<span class="t">${esc(e.name)}${r&&r.reason?" · "+esc(r.reason):""}</span></span></button>`).join("")}</section>`).join("")}</div>`:`<div class="empty"><p>No emails at this urgency.</p></div>`;
+  o.innerHTML=h;
+}
+function render(){renderInbox();renderOut();$("run").disabled=busy||!sample;$("run").textContent=busy?"Analyzing…":(S.res?"Analyze again":"Analyze inbox");$("stop").hidden=!busy}
+
+function openMail(id){
+  const e=byId(id);if(!e)return;sel=id;const r=R(id);
+  const ex=r&&r.extracted&&typeof r.extracted==="object"?Object.entries(r.extracted):[];
+  const miss=r&&Array.isArray(r.missing)?r.missing.filter(Boolean):[];
+  const done=S.done.includes(id);
+  const od=order(),pi=od.indexOf(id),pos=pi<0?"":(pi+1)+" of "+od.length;
+  $("drawer").innerHTML=`<div class="dh"><h2>${r?mark(r.urgency):""}<span>${esc(r?r.category:"Email")}</span></h2><div class="nav"><button class="btn sm" id="prev" aria-label="Previous email">← Prev</button><span class="pos">${pos}</span><button class="btn sm" id="next" aria-label="Next email">Next →</button><button class="btn sm" id="close">Close</button></div></div>
+  <div class="split">
+  <div class="mailv"><div class="mhead"><span class="av" style="background:${col(e.name)}" aria-hidden="true">${esc(ini(e.name))}</span><div><b>${esc(e.name)}</b><small>${esc(e.addr)} · ${esc(e.time)}</small></div></div>
+  <h2>${esc(e.subject)}</h2><div class="body">${esc(e.body)}</div></div>
+  <div class="side">${r?`<div class="sec"><h3>Summary</h3><p class="sum">${esc(r.summary)}</p>${r.reason?`<p class="why">${mark(r.urgency)}<span>${esc(r.reason)}</span></p>`:""}</div>
+  ${ex.length?`<div class="sec"><h3>Key details</h3><div class="kv">${ex.map(([k,v])=>`<div><span>${esc(k)}</span><b>${esc(typeof v==="object"?JSON.stringify(v):v)}</b></div>`).join("")}</div></div>`:""}
+  <div class="sec"><h3>Still needed from the client</h3>${miss.length?`<ul class="miss">${miss.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:`<p class="mute" style="margin:0">Nothing missing.</p>`}</div>
+  <div class="sec"><h3>Draft reply (pt-PT) · edit before sending</h3><textarea id="draft" aria-label="Draft reply"></textarea>
+  <div class="acts"><button class="btn" id="regen">Write again</button><button class="btn" id="copy">Copy</button><button class="btn blue" id="mark">${done?"Handled ✓ (undo)":"Approve and mark handled"}</button></div><p class="mute" id="dmsg" style="margin:8px 0 0"></p></div>`
+  :`<div class="sec"><p class="mute" style="margin:0">Run the analysis to see the summary, key details, what's missing and a draft reply.</p></div>`}</div></div>`;
+  $("drawer").classList.add("on");$("drawer").setAttribute("aria-hidden","false");$("veil").classList.add("on");
+  $("close").focus();
+  if(r){const d=$("draft");d.value=S.drafts[id]||"";d.oninput=()=>{S.drafts[id]=d.value;save()};if(!S.drafts[id])draft(id)}
+  renderInbox();
+}
+function closeMail(){sel=null;if(dctl)dctl.abort();$("drawer").classList.remove("on");$("drawer").setAttribute("aria-hidden","true");if(!dlgOpen)$("veil").classList.remove("on");renderInbox()}
+function openDlg(){dlgOpen=true;$("dlg").classList.add("on");$("dlg").setAttribute("aria-hidden","false");$("veil").classList.add("on");setTimeout(()=>$("fn").focus(),50)}
+function closeDlg(){dlgOpen=false;$("dlg").classList.remove("on");$("dlg").setAttribute("aria-hidden","true");if(!sel)$("veil").classList.remove("on");$("new").focus()}
+
+async function draft(id){
+  if(!sample)return;const e=byId(id),r=R(id);if(!e)return;
+  if(dctl)dctl.abort();dctl=new AbortController();const c=dctl;
+  const msg=$("dmsg");if(msg)msg.textContent="Writing the reply…";
+  const p=`You are the assistant of a Portuguese insurance broker (mediador de seguros). Write the reply to the client's email below, in European Portuguese (pt-PT, never Brazilian Portuguese).
+- Warm, professional and short (80 to 160 words).
+- Address the client by first name.
+- Say clearly what happens next. Never promise that something is covered; say the broker will confirm with the insurer.
+- If information is missing, ask for it as a short list.
+- If it is a newsletter or needs no reply, write one short line saying no reply is needed.
+- End with: "Com os melhores cumprimentos,\\nEquipa de Mediação"
+Return only the email body: no subject line, no notes.
+
+Email from ${e.name} <${e.addr}>
+Assunto: ${e.subject}
+${e.body}
+
+Triage notes: category ${r?r.category:""}; urgency ${r?U[r.urgency][0]:""}; still needed: ${r&&Array.isArray(r.missing)&&r.missing.length?r.missing.join("; "):"nothing"}`;
+  try{
+    const out=await sample(p,{signal:c.signal,modelTier:"quick",onText:({text})=>{const d=$("draft");if(sel===id&&d&&text!=="Thinking...")d.value=text}});
+    S.drafts[id]=out.text.trim();save();
+    if(sel===id){const d=$("draft");if(d)d.value=S.drafts[id];const m=$("dmsg");if(m)m.textContent=""}
+  }catch(x){if(c.signal.aborted)return;const m=$("dmsg");if(m)m.textContent=x&&x.code==="rate_limited"?"Too many requests. Wait a moment, then press Write again.":"Couldn't write the reply. Press Write again."}
+}
+
+function parseJSON(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("no JSON in the answer");return JSON.parse(t.slice(a,b+1))}
+
+async function analyze(){
+  if(!sample||busy)return;
+  busy=true;err="";stream="";t0=Date.now();ctl=new AbortController();
+  tick=setInterval(()=>{const el=$("el");if(el)el.textContent=Math.round((Date.now()-t0)/1000)+"s · reading "+S.emails.length+" emails, choosing categories and rating urgency"},1000);
+  render();
+  const list=S.emails.map(e=>({id:e.id,from:e.name+" <"+e.addr+">",subject:e.subject,body:e.body}));
+  const p=`You triage incoming emails for a Portuguese insurance broker (mediador de seguros). The emails are in European Portuguese.
+
+1. Read all the emails and choose between 3 and 7 categories that group them best. Category names: 1 to 3 words, English, Title Case. Give each an English description of 5 or 6 words.
+2. Put every email in exactly one category.
+3. Rate urgency: 3 = High (act today: damage happening now, an accident that just happened, injury or safety, a deadline within 3 days, a policy about to lapse, a regulator or legal threat, a very upset client); 2 = Medium (act within a week: quotes, policy changes, renewals, documents for an open claim); 1 = Low (no action or information only: thanks, newsletters, general questions with no deadline).
+4. For each email give: the reason for the urgency (at most 10 words, English); a one-sentence English summary; the key facts as label and value pairs (labels in English, values as written: policy numbers, plates, places, dates, amounts, ages); and what the broker still needs from the client (English, empty list if nothing).
+
+Answer with JSON only, no prose and no code fences, in this shape:
+{"categories":[{"name":"","description":""}],"emails":[{"id":"","category":"","urgency":1,"reason":"","summary":"","extracted":{"Label":"value"},"missing":[""]}]}
+
+Emails:
+${JSON.stringify(list)}`;
+  try{
+    const out=await sample(p,{signal:ctl.signal,modelTier:"default",onText:({text})=>{stream=text;const n=(text.match(/"id"\s*:/g)||[]).length,tot=S.emails.length;const ph=$("ph"),pb=$("pb");if(ph)ph.textContent=n?`Sorted ${Math.min(n,tot)} of ${tot} emails`:"Thinking";if(pb)pb.style.width=Math.max(4,Math.round(Math.min(n,tot)/tot*100))+"%"}});
+    if(out.truncated)throw new Error("the answer was cut off");
+    const j=parseJSON(out.text);
+    const map={};
+    (Array.isArray(j.emails)?j.emails:[]).forEach(x=>{if(x&&x.id){const u=Math.min(3,Math.max(1,Math.round(Number(x.urgency))||1));map[String(x.id)]={...x,id:String(x.id),urgency:u,category:String(x.category||"Other")}}});
+    if(!Object.keys(map).length)throw new Error("no emails in the answer");
+    S.res={categories:(Array.isArray(j.categories)?j.categories:[]).filter(c=>c&&c.name).map(c=>({name:String(c.name),description:String(c.description||"")})),map};
+    S.stale=false;S.drafts={};S.done=[];filt=0;save();
+  }catch(x){
+    if(ctl.signal.aborted)err="Stopped. Your previous results are unchanged.";
+    else if(x&&x.code==="not_granted"){sample=null;$("note").textContent="Claude access wasn't granted for this page."}
+    else if(x&&x.code==="rate_limited")err="Too many requests right now. Wait a minute, then press Analyze again.";
+    else err="Couldn't finish the analysis ("+(x&&x.message?x.message:"unknown error")+"). Press Analyze again.";
+  }finally{busy=false;clearInterval(tick);render()}
+}
+
+document.addEventListener("click",ev=>{
+  const t=ev.target.closest("button");if(!t)return;
+  if(t.dataset.open){openMail(t.dataset.open);return}
+  if(t.dataset.del){const id=t.dataset.del;S.emails=S.emails.filter(e=>e.id!==id);S.done=S.done.filter(x=>x!==id);if(S.res&&S.res.map)delete S.res.map[id];if(sel===id)closeMail();save();render();return}
+  if(t.dataset.f!==undefined){filt=Number(t.dataset.f);renderOut();return}
+  if(t.id==="run")analyze();
+  else if(t.id==="stop"&&ctl)ctl.abort();
+  else if(t.id==="new")openDlg();
+  else if(t.id==="dclose")closeDlg();
+  else if(t.id==="close")closeMail();
+  else if(t.id==="regen"&&sel){$("draft").value="";delete S.drafts[sel];draft(sel)}
+  else if(t.id==="copy"){const v=$("draft").value;navigator.clipboard.writeText(v).then(()=>{$("dmsg").textContent="Copied."},()=>{$("draft").select();$("dmsg").textContent="Select and copy the text above."})}
+  else if(t.id==="mark"&&sel){const id=sel,i=S.done.indexOf(id);if(i<0){const o=order(),k=o.indexOf(id);const nx=o.slice(k+1).concat(o.slice(0,k)).find(x=>!isDone(x)&&x!==id);S.done.push(id);save();renderOut();if(nx)openMail(nx);else{closeMail();renderOut()}}else{S.done.splice(i,1);save();renderOut();openMail(id)}}
+  else if(t.id==="prev")step(-1);
+  else if(t.id==="next")step(1);
+  else if(t.id==="reset"){S={emails:SAMPLE.map(e=>({...e})),res:null,drafts:{},done:[],stale:false};err="";closeDlg();closeMail();save();render()}
+});
+const tsOpen=v=>{$("tsp").hidden=!v;$("tsb").setAttribute("aria-expanded",String(v))};
+document.addEventListener("click",ev=>{if(ev.target.closest("#tsb")){tsOpen($("tsp").hidden);return}if(!ev.target.closest(".pop"))tsOpen(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("tsp").hidden){tsOpen(false);$("tsb").focus()}});
+$("veil").addEventListener("click",()=>{if(dlgOpen)closeDlg();else closeMail()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(dlgOpen)closeDlg();else if(sel)closeMail();return}if(!sel||dlgOpen)return;const tg=e.target.tagName;if(tg==="TEXTAREA"||tg==="INPUT")return;if(e.key==="ArrowLeft"){e.preventDefault();step(-1)}else if(e.key==="ArrowRight"){e.preventDefault();step(1)}});
+$("addf").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const n=$("fn").value.trim(),a=$("fa").value.trim(),s=$("fs").value.trim(),b=$("fb").value.trim();
+  if(!n||!a||!s||!b)return;
+  const d=new Date(),hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  S.emails.unshift({id:"e"+Date.now(),name:n,addr:a,time:"Hoje "+hm,subject:s,body:b});
+  if(S.res)S.stale=true;
+  ["fn","fa","fs","fb"].forEach(k=>$(k).value="");
+  save();closeDlg();render();
+});
+
+render();
+// Calls our own server function (/api/claude), which holds the API key.
+// Same shape as before: sample(prompt,{signal,onText,modelTier}) -> {text,truncated}
+sample=async function(input,opts={}){
+  const res=await fetch("/api/claude",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:input,tier:opts.modelTier==="quick"?"quick":"default"}),signal:opts.signal});
+  if(!res.ok){let j={};try{j=await res.json()}catch(e){}const er=new Error(j.message||("Server error "+res.status));er.code=j.code||(res.status===429?"rate_limited":"server_error");throw er}
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf="",text="",stop=null;
+  for(;;){
+    const {done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});let i;
+    while((i=buf.indexOf("\n"))>=0){
+      const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;
+      let m;try{m=JSON.parse(line)}catch(e){continue}
+      if(m.error){const er=new Error(m.error);er.code="server_error";throw er}
+      if(m.t){text+=m.t;if(opts.onText)opts.onText({text,delta:m.t})}
+      if(m.stop)stop=m.stop;
+    }
+  }
+  return{text,truncated:stop==="max_tokens"};
+};
+render();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "axis-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Triagem: AI inbox triage for Portuguese insurance brokers",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

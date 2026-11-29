@@ -1,0 +1,32 @@
+# Axis AI · Triagem
+
+AI inbox triage for Portuguese insurance brokers. Press **Analyze inbox** and Claude sorts every client email into categories, rates its urgency (`!` low, `!!` medium, `!!!` high), pulls out the key details, lists what's still missing and drafts a reply in European Portuguese for the broker to approve.
+
+## How it's built
+
+```
+public/index.html   the whole app (HTML, CSS, JS in one file)
+api/claude.js       server function: adds the API key and calls Claude
+vercel.json         gives the function up to 60 s to answer
+.env.example        the one setting you need: ANTHROPIC_API_KEY
+```
+
+The browser never sees the API key. It calls `/api/claude`, and that function reads the key from an environment variable on the server.
+
+## Deploy on Vercel
+
+1. Go to [vercel.com/new](https://vercel.com/new), sign in with GitHub and import this repo. Leave every setting as it is (Framework: **Other**) and press **Deploy**.
+2. Create an API key at [console.anthropic.com](https://console.anthropic.com) → API Keys, and add some credit.
+3. In Vercel: **Project → Settings → Environment Variables** → add `ANTHROPIC_API_KEY` with your key (all environments) → Save.
+4. **Deployments → ⋯ on the latest → Redeploy.** The site now works.
+
+Recommended: set a monthly spend limit in the Anthropic console. The site is public, so anyone with the link can press Analyze.
+
+## Run it on your computer (optional)
+
+```
+npm i -g vercel
+vercel dev
+```
+
+Put your key in `.env.local` (copy `.env.example`) first.
