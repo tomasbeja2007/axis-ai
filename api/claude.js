@@ -7,7 +7,7 @@ const MODELS = {
   quick: process.env.MODEL_QUICK || "claude-haiku-5-5",     // draft replies
   default: process.env.MODEL_DEFAULT || "claude-sonnet-5-5", // inbox analysis
 };
-const MAX_TOKENS = { quick: 1200, default: 12000 };
+const MAX_TOKENS = { quick: 1200, default: 16000 };
 const MAX_PROMPT_CHARS = 80000; // stops anyone sending huge prompts on your credit
 
 export default async function handler(req, res) {

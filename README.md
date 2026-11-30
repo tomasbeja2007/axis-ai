@@ -1,13 +1,16 @@
-# Axis AI · Triagem
+# Axis
 
-AI inbox triage for Portuguese insurance brokers. Press **Analyze inbox** and Claude sorts every client email into categories, rates its urgency (`!` low, `!!` medium, `!!!` high), pulls out the key details, lists what's still missing and drafts a reply in European Portuguese for the broker to approve.
+A new way to organize your inbox: AI triage for Portuguese insurance brokers.
+
+The site opens on a welcome screen. **Show demo** deals a random 40 of the 160 made-up client emails in `public/emails.js` (a new 40 on every visit, at no API cost). Press **Analyze inbox**, a timer runs, and Claude sorts every client email into categories, rates its urgency (`!` low, `!!` medium, `!!!` high), pulls out the key details, lists what's still missing and drafts a reply in European Portuguese for the broker to approve.
 
 ## How it's built
 
 ```
 public/index.html   the whole app (HTML, CSS, JS in one file)
+public/emails.js    the 160 demo emails
 api/claude.js       server function: adds the API key and calls Claude
-vercel.json         gives the function up to 60 s to answer
+vercel.json         gives the function up to 300 s to answer
 .env.example        the one setting you need: ANTHROPIC_API_KEY
 ```
 
