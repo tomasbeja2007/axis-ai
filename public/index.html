@@ -318,7 +318,8 @@ function groupsNow(){
   if(!busy&&pending.length&&!filt)groups.push({n:"Not analyzed yet",d:"Added after the last run",list:pending,open:pending.length,hi:0,top:0});
   return{items,pending,groups};
 }
-const order=()=>groupsNow().groups.flatMap(g=>g.list.map(x=>x.e.id));
+// Sorted order after analysis; plain inbox order before it (or for emails not sorted yet).
+const order=()=>{const o=groupsNow().groups.flatMap(g=>g.list.map(x=>x.e.id));return o.length?o:S.emails.map(e=>e.id)};
 function step(d){const o=order();if(!o.length||!sel)return;let i=o.indexOf(sel);i=i<0?0:(i+d+o.length)%o.length;openMail(o[i])}
 function renderOut(){
   const o=$("out");
