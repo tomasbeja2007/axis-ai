@@ -271,6 +271,7 @@ textarea{resize:vertical;line-height:1.5}
 </div>
 
 <script src="emails.js"></script>
+<script src="fallback.js"></script>
 <script>
 {
 const BATCH=40,ALL=Array.isArray(window.AXIS_EMAILS)?window.AXIS_EMAILS:[];
@@ -283,7 +284,7 @@ function deal(){
   const now=new Date();let t=now.getTime()-(3+Math.random()*12)*6e4;
   return pick.map(e=>{const d=new Date(t);t-=(e.f?8+Math.random()*25:20+Math.random()*80)*6e4;return{id:e.id,name:e.name,addr:e.addr,subject:e.subject,body:e.body,time:label(d,now)}});
 }
-const fresh=()=>({emails:deal(),res:null,drafts:{},done:[],stale:false,secs:null});
+const fresh=()=>({emails:deal(),res:null,drafts:{},done:[],stale:false,secs:null,offline:null});
 let S=fresh();
 let sel=null,filt=0,busy=false,ctl=null,sample=null,t0=0,tick=null,err="",dctl=null,dlgOpen=false;
 const $=id=>document.getElementById(id);
@@ -341,7 +342,7 @@ function renderOut(){
   const tot=items.filter(x=>x.r).length,left=items.filter(open).length,hd=tot-left;
   const segb=(f,label,n)=>`<button data-f="${f}" aria-pressed="${filt===f}">${f?mark(f):""}${label} <span class="n">${n}</span></button>`;
   if(!busy)h+=`<div class="head"><h2>Sorted <span class="mute">${left} open · ${hd} handled · ${S.res.categories.length} categories</span></h2></div>`;
-  if(S.secs!=null)h+=`<div class="took"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Analyzed ${S.n} emails in <b>${S.secs.toFixed(1)} s</b></div>`;
+  if(S.secs!=null)h+=`<div class="took"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>${S.offline?`${esc(S.offline)}: showing the <b>saved analysis</b>`:`Analyzed ${S.n} emails in <b>${S.secs.toFixed(1)} s</b>`}</div>`;
   if(tot&&!cnt(3)&&hd)h+=`<div class="ok">${left?"All urgent emails handled. "+left+" left to go.":"Inbox cleared. Every email is handled."}</div>`;
   h+=`<div class="seg" role="group" aria-label="Filter by urgency">${segb(0,"All",left)}${segb(3,"High",cnt(3))}${segb(2,"Medium",cnt(2))}${segb(1,"Low",cnt(1))}</div>`;
   h+=groups.length?`<div class="trays">${groups.map(g=>`<section class="tray"><header><h3><span>${esc(g.n)}</span>${g.hi?`<span class="urg">· ${g.hi} urgent</span>`:""}<span class="c">${g.open}/${g.list.length}</span></h3>${g.d?`<p title="${esc(g.d)}">${esc(g.d)}</p>`:""}</header>
@@ -397,7 +398,12 @@ Triage notes: category ${r?r.category:""}; urgency ${r?U[r.urgency][0]:""}; stil
     const out=await sample(p,{signal:c.signal,modelTier:"quick",onText:({text})=>{const d=$("draft");if(sel===id&&d&&text!=="Thinking...")d.value=text}});
     S.drafts[id]=out.text.trim();save();
     if(sel===id){const d=$("draft");if(d)d.value=S.drafts[id];const m=$("dmsg");if(m)m.textContent=""}
-  }catch(x){if(c.signal.aborted)return;const m=$("dmsg");if(m)m.textContent=x&&x.code==="rate_limited"?"Too many requests. Wait a moment, then press Write again.":"Couldn't write the reply. Press Write again."}
+  }catch(x){
+    if(c.signal.aborted)return;
+    const first=String(e.name).split(" ")[0];
+    S.drafts[id]=`Olá ${first},\n\nObrigado pelo seu contacto. Recebemos o seu email sobre "${e.subject}" e já estamos a tratar do assunto.\n\nEntraremos em contacto consigo com a maior brevidade possível.\n\nCom os melhores cumprimentos,\nEquipa de Mediação`;
+    if(sel===id){const d=$("draft");if(d)d.value=S.drafts[id];const m=$("dmsg");if(m)m.textContent="Live AI unavailable: this is a standard template. Press Write again to retry."}
+  }
 }
 
 const CATS=[
@@ -410,6 +416,9 @@ const CATS=[
  {name:"Questions",description:"Coverage questions and general info"},
  {name:"No action",description:"Thanks, newsletters and spam"}];
 const fresh_=new Set();
+const CODE={C:"Claims",Q:"Quotes",P:"Policy changes",R:"Renewals & cancellations",B:"Billing",X:"Complaints",I:"Questions",N:"No action"};
+const FB={};String(window.AXIS_FALLBACK||"").split("\n").forEach(l=>{const p=l.split("|");if(p.length>=5&&CODE[p[1]])FB[p[0]]={id:p[0],category:CODE[p[1]],urgency:Math.min(3,Math.max(1,+p[2]||1)),reason:p[3],summary:p.slice(4).join("|"),extracted:{},missing:[],saved:true}});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const catOf=c=>{const k=String(c||"").trim().toLowerCase();const m=CATS.find(x=>x.name.toLowerCase()===k)||CATS.find(x=>k&&x.name.toLowerCase().startsWith(k.split(" ")[0]));return m?m.name:"Questions"};
 const promptFor=list=>`You triage incoming emails for a Portuguese insurance broker (mediador de seguros). The emails are in European Portuguese.
 
@@ -433,7 +442,7 @@ async function analyze(){
   tick=setInterval(()=>{const c=$("clk");if(c)c.textContent=((Date.now()-t0)/1000).toFixed(1)+" s"},100);
   render();
   const chunks=[];for(let i=0;i<S.emails.length;i+=10)chunks.push(S.emails.slice(i,i+10));
-  let firstErr=null;
+  let firstErr=null,usedFB=false;
   await Promise.all(chunks.map(async ch=>{
     const ids=new Set(ch.map(e=>e.id));
     const take=(text,final)=>{
@@ -450,14 +459,25 @@ async function analyze(){
     try{
       const out=await sample(promptFor(ch),{signal:sig,modelTier:"default",onText:({text})=>take(text,false)});
       take(out.text,true);
-    }catch(x){if(!firstErr)firstErr=x}
+    }catch(x){
+      if(sig.aborted)return;
+      if(!firstErr)firstErr=x;
+      // Live call failed: show the saved analysis for this batch instead, one by one.
+      for(const e of ch){
+        if(S.res.map[e.id]||!FB[e.id])continue;
+        await sleep(120+Math.random()*260);if(sig.aborted)return;
+        S.res.map[e.id]={...FB[e.id]};fresh_.add(e.id);usedFB=true;renderInbox();renderOut();
+      }
+    }
   }));
+  if(!sig.aborted)for(const e of S.emails)if(!S.res.map[e.id]&&FB[e.id]){S.res.map[e.id]={...FB[e.id]};usedFB=true}
   const got=Object.keys(S.res.map).length;
   clearInterval(tick);busy=false;
   if(sig.aborted)err="Stopped. "+got+" of "+S.emails.length+" emails were sorted.";
-  else if(firstErr&&firstErr.code==="not_granted"){sample=null;$("note").textContent="Claude access wasn't granted for this page."}
+  else if(usedFB)S.offline=firstErr&&firstErr.code==="rate_limited"?"Hourly limit reached":"Live AI unavailable";
   else if(firstErr)err=(firstErr.code==="rate_limited"?firstErr.message:"Couldn't finish the analysis ("+(firstErr.message||"unknown error")+").")+(got?" "+got+" of "+S.emails.length+" emails were sorted.":"");
   else if(got<S.emails.length)err=(S.emails.length-got)+" emails couldn't be read. Press Analyze again.";
+  if(!usedFB)S.offline=null;
   if(got){S.secs=(Date.now()-t0)/1000;S.n=got}else S.res=null;
   render();
 }
