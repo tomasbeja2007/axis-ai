@@ -23,6 +23,8 @@ The browser never sees the API key. It calls `/api/claude`, and that function re
 3. In Vercel: **Project → Settings → Environment Variables** → add `ANTHROPIC_API_KEY` with your key (all environments) → Save.
 4. **Deployments → ⋯ on the latest → Redeploy.** The site now works.
 
+Each visitor can run 10 analyses per hour (draft replies have their own limit). For an exact limit across all of Vercel's servers, add a free Upstash Redis database from the Vercel Marketplace (Storage → Upstash); the function picks up its environment variables automatically. Without it, the limit is counted per server.
+
 Recommended: set a monthly spend limit in the Anthropic console. The site is public, so anyone with the link can press Analyze.
 
 ## Run it on your computer (optional)

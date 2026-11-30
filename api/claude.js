@@ -7,8 +7,40 @@ const MODELS = {
   quick: process.env.MODEL_QUICK || "claude-haiku-5-5",     // draft replies
   default: process.env.MODEL_DEFAULT || "claude-sonnet-5-5", // inbox analysis
 };
-const MAX_TOKENS = { quick: 1200, default: 16000 };
+const MAX_TOKENS = { quick: 1200, default: 6000 }; // default = one batch of 10 emails
 const MAX_PROMPT_CHARS = 80000; // stops anyone sending huge prompts on your credit
+
+// Rate limit per visitor (by IP), per hour. One analysis = 4 calls of 10 emails,
+// so 40 analysis calls = 10 analyses an hour. Draft replies have their own limit.
+const LIMITS = { default: 40, quick: 80 };
+const WINDOW_S = 3600;
+const memory = new Map();
+
+// Uses Upstash Redis if connected (shared across all servers, exact).
+// Without it, counts in this server's memory (good enough, but resets on cold starts).
+async function countHit(ip, tier) {
+  const bucket = Math.floor(Date.now() / 1000 / WINDOW_S);
+  const key = `rl:${tier}:${ip}:${bucket}`;
+  const resetMs = (bucket + 1) * WINDOW_S * 1000 - Date.now();
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  if (url && token) {
+    try {
+      const r = await fetch(url.replace(/\/$/, "") + "/pipeline", {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: JSON.stringify([["INCR", key], ["EXPIRE", key, String(WINDOW_S)]]),
+      });
+      const j = await r.json();
+      const n = Number(j?.[0]?.result);
+      if (Number.isFinite(n)) return { n, resetMs };
+    } catch {}
+  }
+  if (memory.size > 5000) memory.clear();
+  const n = (memory.get(key) || 0) + 1;
+  memory.set(key, n);
+  return { n, resetMs };
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -35,6 +67,19 @@ export default async function handler(req, res) {
   }
   if (prompt.length > MAX_PROMPT_CHARS) {
     return res.status(413).json({ code: "too_large", message: "That inbox is too large to analyze at once." });
+  }
+
+  const ip = String(req.headers["x-forwarded-for"] || req.headers["x-real-ip"] || "unknown").split(",")[0].trim();
+  const { n, resetMs } = await countHit(ip, tier);
+  if (n > LIMITS[tier]) {
+    const mins = Math.max(1, Math.ceil(resetMs / 60000));
+    res.setHeader("Retry-After", String(Math.ceil(resetMs / 1000)));
+    return res.status(429).json({
+      code: "rate_limited",
+      message: tier === "default"
+        ? `You've used the 10 analyses allowed per hour. Try again in ${mins} min.`
+        : `You've reached the hourly limit for draft replies. Try again in ${mins} min.`,
+    });
   }
 
   const ac = new AbortController();
